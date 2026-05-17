@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClimaWatch — Nigeria Climate Health Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css"/>
+<style>
+:root{
+  --bg:#0a0a0a;--surface:#111;--surface2:#161616;--surface3:#1c1c1c;
+  --border:#262626;--border2:#2e2e2e;--border3:#383838;
+  --text:#ededed;--text2:#a1a1a1;--text3:#666;
+  --teal:#00c896;--teal-dim:rgba(0,200,150,.08);--teal-bdr:rgba(0,200,150,.2);
+  --red:#ff4444;--red-dim:rgba(255,68,68,.08);
+  --amber:#f5a623;--amber-dim:rgba(245,166,35,.08);
+  --yellow:#f5d020;--yellow-dim:rgba(245,208,32,.08);
+  --r:6px;--r-lg:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Geist',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.app{display:flex;flex-direction:column;height:100vh}
+.topbar{flex-shrink:0;height:49px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border);background:var(--surface)}
+.logo{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:-.3px}
+.lmark{width:22px;height:22px;border-radius:5px;background:var(--teal);display:flex;align-items:center;justify-content:center}
+.lmark svg{width:12px;height:12px;fill:none;stroke:#000;stroke-width:2.2;stroke-linecap:round}
+.tr{display:flex;align-items:center;gap:10px}
+.lgrp{display:flex;gap:1px;background:var(--surface3);border:1px solid var(--border);border-radius:var(--r);padding:2px}
+.lbtn{padding:3px 10px;border-radius:4px;border:none;font-size:11px;font-family:'Geist',sans-serif;font-weight:500;cursor:pointer;background:transparent;color:var(--text3);transition:all .15s}
+.lbtn.active{background:var(--surface2);color:var(--text);box-shadow:0 0 0 1px var(--border2)}
+.chip{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3);padding:4px 10px;border-radius:var(--r);border:1px solid var(--border)}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:blink 2s infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.tmono{font-size:11px;color:var(--text3);font-family:'Geist Mono',monospace}
+.banner{flex-shrink:0;height:34px;display:flex;align-items:center;gap:8px;padding:0 20px;background:#1a0f00;border-bottom:1px solid #3d2200;font-size:11.5px;color:#cc8800}
+.bdot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:blink 1s infinite;flex-shrink:0}
+.ctag{background:#3d0000;color:#ff6666;font-size:9px;padding:1px 6px;border-radius:3px;font-weight:600;margin-left:3px}
+.htag{background:#3d2200;color:#ffaa44;font-size:9px;padding:1px 6px;border-radius:3px;font-weight:600;margin-left:3px}
+.body{flex:1;display:grid;grid-template-columns:248px 1fr 308px;overflow:hidden;min-height:0}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sb-top{flex-shrink:0;padding:12px 14px;border-bottom:1px solid var(--border)}
+.sb-lbl{font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.scard{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px}
+.sv{font-size:18px;font-weight:600;font-family:'Geist Mono',monospace;letter-spacing:-.5px}
+.sl{font-size:10px;color:var(--text3);margin-top:1px}
+.leg-row{flex-shrink:0;display:flex;flex-wrap:wrap;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border)}
+.leg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text3)}
+.ldotsq{width:8px;height:8px;border-radius:2px}
+.sblist{flex:1;overflow-y:auto;padding:8px}
+.si{display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border:1px solid var(--border);border-radius:var(--r);margin-bottom:3px;cursor:pointer;transition:all .15s}
+.si:hover{border-color:var(--border2);background:var(--surface2)}
+.si.sel{border-color:#333;background:var(--surface2)}
+.si-n{font-size:12px;font-weight:500;color:var(--text)}
+.si-s{font-size:10px;color:var(--text3);margin-top:1px}
+.tb{display:inline-flex;align-items:center;font-size:9px;font-weight:600;padding:2px 6px;border-radius:3px;letter-spacing:.02em}
+.tb.critical{background:var(--red-dim);color:#ff6666;border:1px solid rgba(255,68,68,.15)}
+.tb.high{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,166,35,.15)}
+.tb.moderate{background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(245,208,32,.15)}
+.tb.low{background:var(--teal-dim);color:var(--teal);border:1px solid var(--teal-bdr)}
+.mapwrap{position:relative;overflow:hidden;background:#0d1117}
+#map{width:100%;height:100%}
+.mlay{position:absolute;top:12px;right:12px;z-index:900;display:flex;flex-direction:column;gap:5px}
+.mbtn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:5px 10px;font-size:11px;color:var(--text2);cursor:pointer;font-family:'Geist',sans-serif;font-weight:500;transition:all .15s}
+.mbtn:hover{border-color:var(--border2);color:var(--text)}
+.mbtn.active{border-color:rgba(0,200,150,.4);color:var(--teal);background:var(--teal-dim)}
+.right{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.rtabs{flex-shrink:0;display:flex;border-bottom:1px solid var(--border)}
+.rtab{flex:1;padding:11px 4px;font-size:11px;font-weight:500;text-align:center;cursor:pointer;color:var(--text3);border-bottom:1.5px solid transparent;transition:all .15s}
+.rtab.active{color:var(--text);border-bottom-color:var(--text)}
+.tcnt{background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:10px;margin-left:3px;font-weight:700}
+.pane{display:none;flex:1;overflow-y:auto;padding:14px}
+.pane.active{display:block}
+.chat-pane{display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.chat-pane.active{display:flex}
+.dn{font-size:14px;font-weight:600;letter-spacing:-.2px;margin-bottom:2px}
+.dm{font-size:10px;color:var(--text3);font-family:'Geist Mono',monospace;margin-bottom:12px}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:12px}
+.dc{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px}
+.dv{font-size:16px;font-weight:600;font-family:'Geist Mono',monospace;letter-spacing:-.3px}
+.dl{font-size:10px;color:var(--text3);margin-top:1px}
+.sh{font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin:10px 0 6px}
+.pill{display:inline-block;font-size:10px;padding:2px 7px;border-radius:3px;background:var(--surface3);border:1px solid var(--border);color:var(--text2);margin:2px 2px 2px 0}
+.adv{font-size:11.5px;line-height:1.65;color:var(--text2);background:var(--teal-dim);border-radius:var(--r);padding:10px 12px;border:1px solid var(--teal-bdr)}
+.fr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px}
+.fr:last-child{border-bottom:none}
+.frl{color:var(--text3)}.frv{font-weight:500;font-family:'Geist Mono',monospace;font-size:11px}
+.lr{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-size:11px}
+.lr:last-child{border-bottom:none}
+.alc{border:1px solid var(--border);border-radius:var(--r-lg);padding:11px 13px;margin-bottom:7px;position:relative;overflow:hidden}
+.alc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px}
+.alc.critical{background:#0f0000;border-color:#3d0000}.alc.critical::before{background:var(--red)}
+.alc.high{background:#0f0900;border-color:#3d2200}.alc.high::before{background:var(--amber)}
+.an{font-size:12px;font-weight:600;margin-bottom:4px}
+.ad{font-size:11px;color:var(--text2);line-height:1.55}
+.at{font-size:10px;color:var(--text3);margin-top:5px;font-family:'Geist Mono',monospace}
+.cmsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.msg{max-width:90%;animation:fu .2s ease}
+@keyframes fu{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.msg.bot{align-self:flex-start}.msg.user{align-self:flex-end}
+.mb{padding:9px 12px;border-radius:var(--r-lg);font-size:12px;line-height:1.65}
+.msg.bot .mb{background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+.msg.user .mb{background:var(--teal-dim);border:1px solid var(--teal-bdr);color:var(--text)}
+.nlinks{margin-top:5px;display:flex;flex-direction:column;gap:3px}
+.nlink{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--teal);padding:3px 9px;border:1px solid var(--teal-bdr);border-radius:4px;background:var(--teal-dim);cursor:pointer;width:fit-content;transition:all .15s}
+.nlink:hover{background:rgba(0,200,150,.15)}
+.typing-w{align-self:flex-start}
+.typing{display:flex;gap:4px;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-lg);width:fit-content}
+.typing span{width:5px;height:5px;border-radius:50%;background:var(--text3);animation:bo .8s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bo{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+.csug{flex-shrink:0;padding:4px 12px 8px;display:flex;flex-wrap:wrap;gap:4px}
+.cpill{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 9px;font-size:10px;color:var(--text2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.cpill:hover{border-color:var(--teal-bdr);color:var(--teal)}
+.cbot{flex-shrink:0;padding:8px 12px;border-top:1px solid var(--border);display:flex;gap:6px}
+.cin{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;font-size:12px;color:var(--text);font-family:'Geist',sans-serif;outline:none;transition:border-color .15s}
+.cin:focus{border-color:var(--border3)}.cin::placeholder{color:var(--text3)}
+.sbtn{background:var(--teal);border:none;border-radius:var(--r);padding:8px 13px;cursor:pointer;color:#000;font-size:11px;font-weight:600;font-family:'Geist',sans-serif;transition:opacity .15s;flex-shrink:0}
+.sbtn:hover{opacity:.85}.sbtn:disabled{opacity:.4;cursor:not-allowed}
+.footer{flex-shrink:0;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-top:1px solid var(--border);font-size:10px;color:var(--text3);background:var(--surface);font-family:'Geist Mono',monospace}
+.ftl{display:flex;align-items:center;gap:6px;color:var(--teal)}
+.leaflet-container{background:#0d1117!important;font-family:'Geist',sans-serif!important}
+.leaflet-tile{filter:brightness(.28) saturate(.3) hue-rotate(200deg)!important}
+.leaflet-control-zoom,.leaflet-control-attribution{display:none!important}
+.cwt{background:#111!important;border:1px solid #333!important;border-radius:8px!important;padding:0!important;box-shadow:0 4px 12px rgba(0,0,0,.6)!important}
+.cwt.leaflet-tooltip-right::before{border-right-color:#333!important}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="logo">
+      <div class="lmark"><svg viewBox="0 0 12 12"><path d="M2 10L6 2L10 10"/><path d="M3.5 7h5"/></svg></div>
+      ClimaWatch
+    </div>
+    <div class="tr">
+      <div class="lgrp">
+        <button class="lbtn active" onclick="setLang('en',this)">EN</button>
+        <button class="lbtn" onclick="setLang('ha',this)">HA</button>
+        <button class="lbtn" onclick="setLang('yo',this)">YO</button>
+        <button class="lbtn" onclick="setLang('ig',this)">IG</button>
+      </div>
+      <div class="chip"><span class="ldot"></span>Live monitoring</div>
+      <div class="tmono">14:00 WAT · May 17 2026</div>
+    </div>
+  </div>
+  <div class="banner">
+    <span class="bdot"></span>
+    <strong>3 active alerts —</strong>
+    Anambra<span class="ctag">Critical</span>
+    <span style="color:#3d2200;margin:0 5px">·</span>
+    Kogi<span class="ctag">Critical</span>
+    <span style="color:#3d2200;margin:0 5px">·</span>
+    Borno<span class="htag">High</span>
+    <span style="margin-left:auto;font-size:10px;color:#664400">Adaptive monitoring · 2hr cycle on active alerts</span>
+  </div>
+  <div class="body">
+    <div class="sidebar">
+      <div class="sb-top">
+        <div class="sb-lbl">Overview</div>
+        <div class="sgrid">
+          <div class="scard"><div class="sv">37</div><div class="sl">Locations</div></div>
+          <div class="scard"><div class="sv" style="color:var(--red)">2</div><div class="sl">Critical</div></div>
+          <div class="scard"><div class="sv" style="color:var(--amber)">3</div><div class="sl">High risk</div></div>
+          <div class="scard"><div class="sv" style="color:var(--teal)">774</div><div class="sl">LGAs scored</div></div>
+        </div>
+      </div>
+      <div class="leg-row">
+        <div class="leg"><div class="ldotsq" style="background:var(--red)"></div>Critical</div>
+        <div class="leg"><div class="ldotsq" style="background:var(--amber)"></div>High</div>
+        <div class="leg"><div class="ldotsq" style="background:var(--yellow)"></div>Moderate</div>
+        <div class="leg"><div class="ldotsq" style="background:var(--teal)"></div>Low</div>
+      </div>
+      <div class="sblist" id="sblist"></div>
+    </div>
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div class="mlay">
+        <button class="mbtn active" id="btn-risk" onclick="setLayer('risk',this)">Risk overlay</button>
+        <button class="mbtn" id="btn-facilities" onclick="setLayer('facilities',this)">Facilities</button>
+        <button class="mbtn" id="btn-disease" onclick="setLayer('disease',this)">Disease alerts</button>
+      </div>
+    </div>
+    <div class="right">
+      <div class="rtabs">
+        <div class="rtab active" id="t-detail" onclick="switchTab('detail',this)">Detail</div>
+        <div class="rtab" id="t-alerts" onclick="switchTab('alerts',this)">Alerts<span class="tcnt">3</span></div>
+        <div class="rtab" id="t-chat" onclick="switchTab('chat',this)">AI assistant</div>
+      </div>
+      <div class="pane active" id="pane-detail">
+        <div id="det" style="color:var(--text3);font-size:11px;padding:24px 0;text-align:center;line-height:2">Click any state on the map<br>or select from the sidebar</div>
+      </div>
+      <div class="pane" id="pane-alerts">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:10px;font-family:'Geist Mono',monospace">3 active alerts · 14:00 WAT</div>
+        <div class="alc critical"><div class="an">Anambra <span class="tb critical">CRITICAL</span></div><div class="ad">Extreme flood risk. Active cholera outbreak in Awka South, Onitsha North, Ihiala, and Nnewi LGAs. 12 health facilities in flood zones. Compound risk elevated by NCDC data.</div><div class="at">Triggered 2h ago · Updated 14m ago · Next check 1h 46m</div></div>
+        <div class="alc critical"><div class="an">Kogi <span class="tb critical">CRITICAL</span></div><div class="ad">River Niger 42% above seasonal average. Flooding imminent in Lokoja and Ajaokuta LGAs. 8 facilities at risk of inundation.</div><div class="at">Triggered 5h ago · Updated 1h ago · Next check 58m</div></div>
+        <div class="alc high"><div class="an">Borno <span class="tb high">HIGH</span></div><div class="ad">Heat index 42°C. Active meningitis watch in Maiduguri, Jere, and Konduga LGAs. Heatwave surge forecast +28% patient load.</div><div class="at">Triggered 8h ago · Updated 3h ago · Next check 2h 12m</div></div>
+      </div>
+      <div class="chat-pane" id="pane-chat">
+        <div class="cmsgs" id="cmsgs"></div>
+        <div class="csug" id="csug">
+          <span class="cpill" onclick="askQ('Which states are at critical risk right now?')">Critical states?</span>
+          <span class="cpill" onclick="askQ('What data sources does ClimaWatch use?')">Data sources</span>
+          <span class="cpill" onclick="askQ('Tell me about the Anambra situation')">Anambra</span>
+          <span class="cpill" onclick="askQ('How does the adaptive alert system work?')">How alerts work</span>
+          <span class="cpill" onclick="askQ('Which LGAs are most at risk in Kogi?')">Kogi LGAs</span>
+          <span class="cpill" onclick="askQ('What languages are supported?')">Languages</span>
+        </div>
+        <div class="cbot">
+          <input class="cin" id="cin" placeholder="Ask about any state, alert, or how ClimaWatch works..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"/>
+          <button class="sbtn" id="sbtn" onclick="sendMsg()">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    <div class="ftl"><span class="ldot"></span>Adaptive monitoring active</div>
+    <div>Open-Meteo · NASA POWER · NOAA CDO · NHFR · NCDC · WHO AFRO</div>
+    <div>ClimaWatch · Serge Ltd · weareserge.com</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded', function() { initApp(); });
+const STATES=[
+  {id:'anambra',name:'Anambra',risk:'critical',lat:6.22,lng:7.07,temp:'31°C',aqi:88,flood:'Extreme',threats:['Flood','Cholera','Waterborne disease'],adv:{en:'Flood risk is CRITICAL. Active cholera outbreak confirmed in Awka South, Onitsha North, Ihiala, and Nnewi LGAs. Boil all water before use. Avoid flooded areas. Report diarrhoea symptoms immediately.',ha:'Haɗarin ambaliya ya kai mafi tsanani. An tabbatar da barkewar kwalara a LGAs 4. Tafasa ruwa kafin amfani.',yo:'Ewu ikun omi ga CRITICAL. Ajakale inu omi ti jẹrisi ni LGA mẹrin. Ji omi ṣaaju lilo.',ig:'Ọnọdụ mmiri dị oke egwu. Ọrịa cholera achọpụtala na LGA anọ. Sie mmiri tupu ị ṅụọ ya.'},forecast:{malaria:'4 weeks early onset',cholera:'ACTIVE outbreak',dengue:'Elevated risk'},lgas:[{n:'Onitsha North',r:'critical'},{n:'Awka South',r:'critical'},{n:'Nnewi',r:'high'},{n:'Ihiala',r:'high'},{n:'Awka North',r:'moderate'}],facilities:12,surge:'+34%'},
+  {id:'kogi',name:'Kogi',risk:'critical',lat:7.73,lng:6.69,temp:'34°C',aqi:72,flood:'High',threats:['Flood','Heatwave','Vector disease'],adv:{en:'River Niger 42% above seasonal average. Flood risk CRITICAL in Lokoja, Ajaokuta, and Ibaji. Move valuables to higher ground immediately.',ha:'Matakin Neja ya karu da 42%. Ƙaura da dukiya zuwa ƙasa mai tsawo.',yo:'Ipele Odò Niger jẹ 42% ga ju. Gbe ohun elo rẹ si ibi giga lẹsẹkẹsẹ.',ig:'Ọkwa mmiri Niger dị 42% karịa oge ya. Bugharịa ihe ndị dị mkpa n\'elu ala ozugbo.'},forecast:{malaria:'3 weeks early onset',cholera:'Watch — elevated',dengue:'Low risk'},lgas:[{n:'Lokoja',r:'critical'},{n:'Ajaokuta',r:'high'},{n:'Ibaji',r:'high'},{n:'Kogi LGA',r:'moderate'},{n:'Adavi',r:'low'}],facilities:8,surge:'+22%'},
+  {id:'borno',name:'Borno',risk:'high',lat:11.85,lng:13.16,temp:'42°C',aqi:145,flood:'Low',threats:['Heatwave','Air quality','Meningitis'],adv:{en:'Heat index 42°C. Active meningitis watch in Maiduguri, Jere, and Konduga. Children and elderly must stay indoors 12pm–4pm.',ha:'Zafin rana ya kai 42°C. Yara da tsofaffi su zauna cikin gida 12–4pm.',yo:'Ìwọ̀ntúnwọ̀nsì ooru de 42°C. Awọn ọmọde ati agbalagba gbọdọ wa inu ile 12–4pm.',ig:'Ọkụ anyanwụ eruola 42°C. Ụmụaka na ndị okenye kwesịrị ịnọ n\'ime ụlọ 12–4pm.'},forecast:{malaria:'Seasonal risk',cholera:'Low risk',dengue:'Low risk'},lgas:[{n:'Maiduguri',r:'high'},{n:'Jere',r:'high'},{n:'Konduga',r:'moderate'},{n:'Bama',r:'moderate'},{n:'Dikwa',r:'low'}],facilities:6,surge:'+28%'},
+  {id:'kano',name:'Kano',risk:'high',lat:12.00,lng:8.52,temp:'39°C',aqi:118,flood:'Moderate',threats:['Heatwave','Air quality','Dust storm'],adv:{en:'Sustained heat advisory. AQI 118 — unhealthy for sensitive groups. Limit outdoor activity for children.',ha:'Shawarwari kan zafi. AQI ya kai 118.',yo:'Ikilọ ooru. AQI de 118.',ig:'Ntụziaka okpomọkụ. AQI rutere 118.'},forecast:{malaria:'2 weeks early onset',cholera:'Low risk',dengue:'Moderate risk'},lgas:[{n:'Kano Municipal',r:'high'},{n:'Fagge',r:'high'},{n:'Gwale',r:'moderate'},{n:'Nassarawa',r:'moderate'}],facilities:15,surge:'+18%'},
+  {id:'delta',name:'Delta',risk:'high',lat:5.70,lng:5.93,temp:'32°C',aqi:88,flood:'High',threats:['Coastal flood','Oil pollution'],adv:{en:'High flood risk along Niger Delta waterways. Oil spill risk elevated in Warri South and Burutu.',ha:'Babban haɗarin ambaliya. Guji ruwa mai yuwuwar guba.',yo:'Ewu ikun omi giga. Yago olubasọrọ pẹlu omi ti o le ti doti.',ig:'Ọnọdụ mmiri elu. Zere ikekwe imetọ mmiri.'},forecast:{malaria:'3 weeks early onset',cholera:'Watch',dengue:'Low risk'},lgas:[{n:'Warri South',r:'high'},{n:'Burutu',r:'high'},{n:'Uvwie',r:'moderate'},{n:'Ughelli North',r:'moderate'}],facilities:19,surge:'+15%'},
+  {id:'lagos',name:'Lagos',risk:'moderate',lat:6.52,lng:3.38,temp:'33°C',aqi:95,flood:'Moderate',threats:['Urban flooding','Air quality'],adv:{en:'Moderate flood risk in Lagos Island and Eti-Osa. Air quality declining. Monitor tide levels.',ha:'Matsakaicin haɗarin ambaliya a Lagos Island.',yo:'Ewu ikun omi iwọntunwọnsi ni Lagos Island.',ig:'Ọnọdụ mmiri dị n\'oge na Lagos Island.'},forecast:{malaria:'Seasonal risk',cholera:'Watch',dengue:'Moderate risk'},lgas:[{n:'Lagos Island',r:'moderate'},{n:'Eti-Osa',r:'moderate'},{n:'Apapa',r:'moderate'},{n:'Surulere',r:'low'}],facilities:42,surge:'+12%'},
+  {id:'rivers',name:'Rivers',risk:'moderate',lat:4.84,lng:6.91,temp:'32°C',aqi:82,flood:'Moderate',threats:['Coastal flood','Oil pollution'],adv:{en:'Moderate coastal flood risk. Storm surge warnings for Port Harcourt waterfront.',ha:'Matsakaicin haɗarin ambaliyar bakin teku.',yo:'Ewu ikun omi etikun iwọntunwọnsi.',ig:'Ọnọdụ mmiri etiti n\'ọpụ osimiri.'},forecast:{malaria:'3 weeks early onset',cholera:'Watch',dengue:'Low risk'},lgas:[{n:'Port Harcourt',r:'moderate'},{n:'Obio-Akpor',r:'moderate'},{n:'Eleme',r:'moderate'},{n:'Tai',r:'low'}],facilities:28,surge:'+9%'},
+  {id:'enugu',name:'Enugu',risk:'moderate',lat:6.44,lng:7.50,temp:'30°C',aqi:61,flood:'Moderate',threats:['Flooding','Landslide risk'],adv:{en:'Moderate flood and landslide risk in hilly areas. Avoid hillside settlements during heavy rain.',ha:'Matsakaicin haɗarin ambaliya da faduwar ƙasa.',yo:'Ewu ikun omi ati isubu ilẹ iwọntunwọnsi.',ig:'Ọnọdụ mmiri na ịdọtụ ala n\'ime ugwu.'},forecast:{malaria:'4 weeks to onset',cholera:'Low risk',dengue:'Low risk'},lgas:[{n:'Enugu North',r:'moderate'},{n:'Igbo-Eze North',r:'moderate'},{n:'Isi-Uzo',r:'moderate'},{n:'Nkanu East',r:'low'}],facilities:14,surge:'+8%'},
+  {id:'fct',name:'FCT Abuja',risk:'low',lat:9.05,lng:7.47,temp:'29°C',aqi:52,flood:'Low',threats:['Seasonal rain'],adv:{en:'Current risk LOW. Begin malaria prevention campaigns. Distribute insecticide-treated nets ahead of peak season.',ha:'Haɗarin yanzu yana ƙasa. Fara kamfen rigakafin malaria.',yo:'Ewu lọwọlọwọ kere. Bẹrẹ awọn ipolongo idena iba.',ig:'Ọnọdụ ugbu a dị ala. Malite mkpọsa mgbochi ọrịa ụgwọ ọjị.'},forecast:{malaria:'5 weeks to onset',cholera:'Low risk',dengue:'Low risk'},lgas:[{n:'Abuja Municipal',r:'low'},{n:'Gwagwalada',r:'low'},{n:'Kuje',r:'low'},{n:'Bwari',r:'low'}],facilities:31,surge:'+2%'},
+  {id:'niger',name:'Niger',risk:'low',lat:9.64,lng:6.55,temp:'28°C',aqi:45,flood:'Low',threats:['Seasonal rain'],adv:{en:'Current risk LOW. Seasonal rainfall beginning. Stock PHCs with antimalarials and ORS.',ha:'Haɗarin yanzu yana ƙasa. Rarraba saƙon rigakafin malaria.',yo:'Ewu lọwọlọwọ kere. Pin awọn apapọ ti o ni itọju.',ig:'Ọnọdụ ugbu a dị ala. Nyefee ụgwọ ọjị.'},forecast:{malaria:'6 weeks to onset',cholera:'Low risk',dengue:'Low risk'},lgas:[{n:'Minna',r:'low'},{n:'Bida',r:'low'},{n:'Kontagora',r:'low'},{n:'Suleja',r:'low'}],facilities:18,surge:'+3%'},
+];
+
+const RC={critical:'#ff4444',high:'#f5a623',moderate:'#f5d020',low:'#00c896'};
+const RO={critical:0,high:1,moderate:2,low:3};
+const RL={en:{critical:'Critical',high:'High',moderate:'Moderate',low:'Low'},ha:{critical:'Mafi muni',high:'Babba',moderate:'Matsakaici',low:'Ƙanƙanta'},yo:{critical:'Ẹru pupọ',high:'Giga',moderate:'Iwọntunwọnsi',low:'Kekere'},ig:{critical:'Oke egwu',high:'Elu',moderate:'Etiti',low:'Ala'}};
+
+let lang='en',sel=null,activeLayer='risk';
+let rMkrs=[],fMkrs=[],dMkrs=[],chatHist=[],mapObj=null;
+
+function initApp(){
+  mapObj=L.map('map',{center:[9.0,8.2],zoom:6,zoomControl:false,attributionControl:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18}).addTo(mapObj);
+  const st=document.createElement('style');
+  st.textContent='@keyframes mp{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.4);opacity:0}}';
+  document.head.appendChild(st);
+  buildRiskMarkers();
+  renderList();
+  setTimeout(()=>{
+    addMsg('bot','Hi — I\'m the ClimaWatch AI assistant. I know everything about this platform and all current Nigeria risk data.\n\n3 active alerts: Anambra and Kogi are CRITICAL, Borno is HIGH. Ask me anything.',
+      [{label:'View active alerts',action:'alerts'},{label:'Show disease alerts',action:'disease'}]);
+  },300);
+}
+
+function makeRiskIcon(s){
+  const c=RC[s.risk];
+  const sz=s.risk==='critical'?20:s.risk==='high'?16:13;
+  const pulse=s.risk==='critical'?`<div style="position:absolute;width:${sz+14}px;height:${sz+14}px;border-radius:50%;border:2px solid ${c};top:${-(7)}px;left:${-(7)}px;animation:mp 1.8s infinite;opacity:.5;pointer-events:none"></div>`:'';
+  const glow=s.risk==='critical'?`box-shadow:0 0 10px 2px ${c}55;`:'';
+  return L.divIcon({className:'',html:`<div style="position:relative;width:${sz}px;height:${sz}px">${pulse}<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${c};border:2px solid rgba(255,255,255,.2);${glow}cursor:pointer"></div></div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+}
+
+function buildRiskMarkers(){
+  rMkrs.forEach(m=>mapObj.removeLayer(m));rMkrs=[];
+  STATES.forEach(s=>{
+    const m=L.marker([s.lat,s.lng],{icon:makeRiskIcon(s)});
+    m.bindTooltip(`<div style="padding:8px 11px;min-width:130px"><div style="font-weight:600;font-size:12px;color:#ededed;margin-bottom:3px">${s.name}</div><div style="font-size:10px;color:${RC[s.risk]};font-weight:700;margin-bottom:4px">${RL[lang][s.risk].toUpperCase()}</div><div style="font-size:10px;color:#666;font-family:monospace">${s.temp} · AQI ${s.aqi}</div></div>`,{className:'cwt',direction:'right',sticky:true});
+    m.on('click',()=>pickState(s.id));
+    m.addTo(mapObj);rMkrs.push(m);
+  });
+}
+
+function buildFacilityMarkers(){
+  fMkrs.forEach(m=>mapObj.removeLayer(m));fMkrs=[];
+  [{name:'LUTH Lagos',lat:6.505,lng:3.379},{name:'AKTH Kano',lat:12.005,lng:8.53},{name:'NAUTH Nnewi',lat:6.017,lng:6.917},{name:'UPTH Port Harcourt',lat:4.865,lng:7.015},{name:'UATH Abuja',lat:9.048,lng:7.487},{name:'FMC Lokoja',lat:7.803,lng:6.741},{name:'SUTH Sokoto',lat:13.06,lng:5.24},{name:'UMTH Maiduguri',lat:11.83,lng:13.15}].forEach(f=>{
+    const icon=L.divIcon({className:'',html:`<div style="width:10px;height:10px;border-radius:2px;background:#378ADD;border:1.5px solid #85B7EB;cursor:pointer"></div>`,iconSize:[10,10],iconAnchor:[5,5]});
+    const m=L.marker([f.lat,f.lng],{icon});
+    m.bindTooltip(`<div style="padding:7px 10px"><div style="font-weight:600;font-size:12px;color:#ededed;margin-bottom:2px">${f.name}</div><div style="font-size:10px;color:#378ADD">Registered facility</div></div>`,{className:'cwt',direction:'right'});
+    m.addTo(mapObj);fMkrs.push(m);
+  });
+}
+
+function buildDiseaseMarkers(){
+  dMkrs.forEach(m=>mapObj.removeLayer(m));dMkrs=[];
+  [{name:'Cholera outbreak — Anambra',lat:6.31,lng:7.10,sev:'outbreak',c:'#ff4444'},{name:'Meningitis watch — Borno',lat:11.90,lng:13.20,sev:'watch',c:'#f5a623'},{name:'Cholera watch — Kogi',lat:7.80,lng:6.80,sev:'watch',c:'#f5a623'},{name:'Dengue risk — Kano',lat:12.05,lng:8.55,sev:'elevated',c:'#f5d020'}].forEach(e=>{
+    const icon=L.divIcon({className:'',html:`<div style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:13px solid ${e.c};cursor:pointer"></div>`,iconSize:[14,13],iconAnchor:[7,13]});
+    const m=L.marker([e.lat,e.lng],{icon});
+    m.bindTooltip(`<div style="padding:7px 10px"><div style="font-weight:600;font-size:12px;color:#ededed;margin-bottom:2px">${e.name}</div><div style="font-size:10px;color:${e.c};font-weight:700;text-transform:uppercase">${e.sev}</div></div>`,{className:'cwt',direction:'right'});
+    m.addTo(mapObj);dMkrs.push(m);
+  });
+}
+
+function setLayer(id,btn){
+  activeLayer=id;
+  document.querySelectorAll('.mbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  fMkrs.forEach(m=>mapObj.removeLayer(m));
+  dMkrs.forEach(m=>mapObj.removeLayer(m));
+  if(id==='facilities') buildFacilityMarkers();
+  else if(id==='disease') buildDiseaseMarkers();
+}
+
+function renderList(){
+  document.getElementById('sblist').innerHTML=[...STATES].sort((a,b)=>RO[a.risk]-RO[b.risk]).map(s=>`
+    <div class="si${sel&&sel.id===s.id?' sel':''}" onclick="pickState('${s.id}')">
+      <div><div class="si-n">${s.name}</div><div class="si-s">${s.threats[0]} · ${s.temp}</div></div>
+      <span class="tb ${s.risk}">${RL[lang][s.risk]}</span>
+    </div>`).join('');
+}
+
+function renderDet(s){
+  const a=s.adv[lang]||s.adv.en;
+  const L2={en:{adv:'AI health advisory',thr:'Primary threats',fc:'Disease forecast',lg:'Vulnerable LGAs',fa:'Facilities at risk',su:'Surge forecast',up:'Updated 14m ago · Claude AI'},ha:{adv:'Shawarwari na AI',thr:'Manyan barazana',fc:'Hasashen cuta',lg:'LGAs cikin haɗari',fa:'Kiwon lafiya',su:'Hasashen karuwa',up:'An sabunta minti 14'},yo:{adv:'Ikilọ ilera AI',thr:'Awọn ewu akọkọ',fc:'Asọtẹlẹ arun',lg:'LGA ninu ewu',fa:'Ile-iwosan',su:'Asọtẹlẹ ẹru',up:'Imudojuiwọn iṣẹju 14'},ig:{adv:'Ntụziaka AI',thr:'Ihe iyi egwu',fc:'Amụma ọrịa',lg:'LGA dị n\'ọnọdụ ize ndụ',fa:'Ụlọ ọgwụ',su:'Amụma ọbụbụike',up:'Emelitere nkeji 14'}}[lang];
+  const sc=parseInt(s.surge)>20?'var(--red)':'var(--teal)';
+  document.getElementById('det').innerHTML=`
+    <div class="dn">${s.name} State</div>
+    <div class="dm">${L2.up}</div>
+    <div style="margin-bottom:12px"><span class="tb ${s.risk}" style="font-size:11px;padding:3px 10px">${RL[lang][s.risk]}</span></div>
+    <div class="dg">
+      <div class="dc"><div class="dv">${s.temp}</div><div class="dl">Temperature</div></div>
+      <div class="dc"><div class="dv">${s.aqi}</div><div class="dl">AQI</div></div>
+      <div class="dc"><div class="dv">${s.facilities}</div><div class="dl">${L2.fa}</div></div>
+      <div class="dc"><div class="dv" style="color:${sc}">${s.surge}</div><div class="dl">${L2.su}</div></div>
+    </div>
+    <div class="sh">${L2.thr}</div>
+    <div style="margin-bottom:4px">${s.threats.map(t=>`<span class="pill">${t}</span>`).join('')}</div>
+    <div class="sh">${L2.adv}</div>
+    <div class="adv" style="margin-bottom:4px">${a}</div>
+    <div class="sh">${L2.fc}</div>
+    <div style="margin-bottom:4px">
+      <div class="fr"><span class="frl">Malaria onset</span><span class="frv">${s.forecast.malaria}</span></div>
+      <div class="fr"><span class="frl">Cholera risk</span><span class="frv">${s.forecast.cholera}</span></div>
+      <div class="fr"><span class="frl">Dengue risk</span><span class="frv">${s.forecast.dengue}</span></div>
+    </div>
+    <div class="sh">${L2.lg}</div>
+    <div>${s.lgas.map(l=>`<div class="lr"><span style="color:var(--text2)">${l.n}</span><span class="tb ${l.r}" style="font-size:9px;padding:1px 6px">${RL[lang][l.r]}</span></div>`).join('')}</div>`;
+}
+
+function pickState(id){
+  sel=STATES.find(s=>s.id===id);
+  renderList();renderDet(sel);
+  switchTab('detail',document.getElementById('t-detail'));
+  if(mapObj) mapObj.flyTo([sel.lat,sel.lng],7.5,{animate:true,duration:0.6});
+}
+
+function setLang(l,btn){
+  lang=l;
+  document.querySelectorAll('.lbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();if(sel) renderDet(sel);
+  if(mapObj) buildRiskMarkers();
+}
+
+function switchTab(id,btn){
+  ['detail','alerts','chat'].forEach(t=>{
+    const p=document.getElementById('pane-'+t);
+    if(p){p.classList.remove('active');p.style.display='none'}
+    const b=document.getElementById('t-'+t);
+    if(b) b.classList.remove('active');
+  });
+  const ap=document.getElementById('pane-'+id);
+  if(ap){ap.style.display=id==='chat'?'flex':'block';ap.classList.add('active');}
+  if(btn) btn.classList.add('active');
+}
+
+const MONITORED_STATES_TEXT='Anambra, Kogi, Borno, Kano, Delta, Lagos, Rivers, Enugu, FCT Abuja, and Niger';
+const NO_DATA_STATES_TEXT='Abia, Adamawa, Akwa Ibom, Bauchi, Bayelsa, Benue, Cross River, Ebonyi, Edo, Ekiti, Gombe, Imo, Jigawa, Kaduna, Katsina, Kebbi, Kwara, Nasarawa, Ogun, Ondo, Osun, Oyo, Plateau, Sokoto, Taraba, Yobe, and Zamfara';
+
+const STATE_RESPONSES={
+  anambra:'Anambra is CRITICAL. Flood risk is extreme, cholera outbreak is active in Awka South, Onitsha North, Ihiala, and Nnewi. 12 facilities are at risk, with projected surge at +34%.',
+  kogi:'Kogi is CRITICAL. River Niger is 42% above seasonal average, with flood risk concentrated in Lokoja and Ajaokuta. 8 facilities are at risk, with projected surge at +22%.',
+  borno:'Borno is HIGH risk. Heat index is 42C with active meningitis watch in Maiduguri, Jere, and Konduga. AQI is 145, and surge forecast is +28%.',
+  kano:'Kano is HIGH risk. Sustained heat and dust conditions are present with AQI at 118. 15 facilities are flagged, and surge forecast is +18%.',
+  delta:'Delta is HIGH risk. Coastal flood and oil pollution risk are elevated, especially around Warri South and Burutu. Surge forecast is +15%.',
+  lagos:'Lagos is MODERATE risk. Urban flood risk is elevated in Lagos Island and Eti-Osa, with AQI at 95. Current surge forecast is +12%.',
+  rivers:'Rivers is MODERATE risk. Coastal flood pressure and Port Harcourt surge watch are active. Current surge forecast is +9%.',
+  enugu:'Enugu is MODERATE risk. Flood and landslide risks are present in hilly zones. Current surge forecast is +8%.',
+  fct:'FCT Abuja is LOW risk. Seasonal preparation is advised, including malaria prevention campaigns. Surge forecast is +2%.',
+  niger:'Niger state is LOW risk. Seasonal rainfall onset is beginning, with preparedness focus on PHC stock and malaria prevention. Surge forecast is +3%.'
+};
+
+const STATE_CATALOG=[
+  {key:'anambra',label:'Anambra',aliases:['anambra'],hasData:true},
+  {key:'kogi',label:'Kogi',aliases:['kogi'],hasData:true},
+  {key:'borno',label:'Borno',aliases:['borno'],hasData:true},
+  {key:'kano',label:'Kano',aliases:['kano'],hasData:true},
+  {key:'delta',label:'Delta',aliases:['delta'],hasData:true},
+  {key:'lagos',label:'Lagos',aliases:['lagos'],hasData:true},
+  {key:'rivers',label:'Rivers',aliases:['rivers'],hasData:true},
+  {key:'enugu',label:'Enugu',aliases:['enugu'],hasData:true},
+  {key:'fct',label:'FCT Abuja',aliases:['fct','fct abuja','abuja','federal capital territory'],hasData:true},
+  {key:'niger',label:'Niger',aliases:['niger state','state of niger','niger'],hasData:true},
+  {key:'abia',label:'Abia',aliases:['abia'],hasData:false},
+  {key:'adamawa',label:'Adamawa',aliases:['adamawa'],hasData:false},
+  {key:'akwa_ibom',label:'Akwa Ibom',aliases:['akwa ibom'],hasData:false},
+  {key:'bauchi',label:'Bauchi',aliases:['bauchi'],hasData:false},
+  {key:'bayelsa',label:'Bayelsa',aliases:['bayelsa'],hasData:false},
+  {key:'benue',label:'Benue',aliases:['benue'],hasData:false},
+  {key:'cross_river',label:'Cross River',aliases:['cross river'],hasData:false},
+  {key:'ebonyi',label:'Ebonyi',aliases:['ebonyi'],hasData:false},
+  {key:'edo',label:'Edo',aliases:['edo'],hasData:false},
+  {key:'ekiti',label:'Ekiti',aliases:['ekiti'],hasData:false},
+  {key:'gombe',label:'Gombe',aliases:['gombe'],hasData:false},
+  {key:'imo',label:'Imo',aliases:['imo'],hasData:false},
+  {key:'jigawa',label:'Jigawa',aliases:['jigawa'],hasData:false},
+  {key:'kaduna',label:'Kaduna',aliases:['kaduna'],hasData:false},
+  {key:'katsina',label:'Katsina',aliases:['katsina'],hasData:false},
+  {key:'kebbi',label:'Kebbi',aliases:['kebbi'],hasData:false},
+  {key:'kwara',label:'Kwara',aliases:['kwara'],hasData:false},
+  {key:'nasarawa',label:'Nasarawa',aliases:['nasarawa'],hasData:false},
+  {key:'ogun',label:'Ogun',aliases:['ogun'],hasData:false},
+  {key:'ondo',label:'Ondo',aliases:['ondo'],hasData:false},
+  {key:'osun',label:'Osun',aliases:['osun'],hasData:false},
+  {key:'oyo',label:'Oyo',aliases:['oyo'],hasData:false},
+  {key:'plateau',label:'Plateau',aliases:['plateau'],hasData:false},
+  {key:'sokoto',label:'Sokoto',aliases:['sokoto'],hasData:false},
+  {key:'taraba',label:'Taraba',aliases:['taraba'],hasData:false},
+  {key:'yobe',label:'Yobe',aliases:['yobe'],hasData:false},
+  {key:'zamfara',label:'Zamfara',aliases:['zamfara'],hasData:false}
+];
+
+function escapeRegExp(v){return v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function normalizeText(v){return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\s]/g,' ').replace(/\s+/g,' ').trim();}
+
+
+function hasAliasMatch(q,alias,key){
+  const nAlias=normalizeText(alias);
+  if(key==='niger'&&nAlias==='niger'){
+    if(q.includes('river niger')&&!q.includes('niger state')&&!q.includes('state of niger')) return false;
+  }
+  const rx=new RegExp('\\b'+escapeRegExp(nAlias).replace(/\s+/g,'\\s+')+'\\b');
+  return rx.test(q);
+}
+
+function findMentionedStates(question){
+  const q=normalizeText(question);
+  const out=[];
+  STATE_CATALOG.forEach(state=>{
+    const hit=state.aliases.some(alias=>hasAliasMatch(q,alias,state.key));
+    if(hit&&!out.find(x=>x.key===state.key)) out.push(state);
+  });
+  return out;
+}
+
+function noDataResponse(stateName){
+  return `No data is available for ${stateName} in this demo yet. Current monitored states are ${MONITORED_STATES_TEXT}. Please select one of these for detailed risk insights.`;
+}
+
+function getDummyResponse(question){
+  const q=normalizeText(question);
+  const states=findMentionedStates(question);
+  if(states.length){
+    const responses=states.slice(0,3).map(s=>s.hasData?STATE_RESPONSES[s.key]:noDataResponse(s.label));
+    return responses.join('\n\n');
+  }
+
+  if((q.includes('critical')&&(q.includes('state')||q.includes('risk')))||q.includes('critical states')) return 'Critical states are Anambra and Kogi.';
+  if(q.includes('active alerts')||q.includes('how many alerts')||q.includes('alert count')) return 'There are 3 active alerts: Anambra, Kogi, and Borno.';
+  if((q.includes('highest')||q.includes('worst'))&&q.includes('aqi')) return 'Borno currently has the highest AQI at 145.';
+  if((q.includes('high')&&q.includes('risk')&&q.includes('state'))||q.includes('high risk states')) return 'High-risk states are Borno, Kano, and Delta.';
+  if((q.includes('moderate')&&q.includes('risk')&&q.includes('state'))||q.includes('moderate risk states')) return 'Moderate-risk states are Lagos, Rivers, and Enugu.';
+  if((q.includes('low')&&q.includes('risk')&&q.includes('state'))||q.includes('low risk states')) return 'Low-risk locations are FCT Abuja and Niger.';
+  if((q.includes('highest')||q.includes('largest'))&&q.includes('surge')) return 'Anambra has the highest projected surge at +34%.';
+  if(q.includes('cholera')&&q.includes('where')) return 'Active cholera outbreak is currently flagged in Anambra; Kogi is under cholera watch.';
+  if(q.includes('meningitis')) return 'Meningitis watch is active in Borno (Maiduguri, Jere, Konduga).';
+  if(q.includes('data source')||q.includes('source data')) return 'This demo references Open-Meteo, NASA POWER, NOAA CDO, NHFR, NCDC, and WHO AFRO.';
+  if(q.includes('language')||q.includes('supported language')) return 'Supported languages are English, Hausa, Yoruba, and Igbo.';
+  if((q.includes('how')&&q.includes('alert')&&q.includes('work'))||q.includes('update frequency')||q.includes('how often')) return 'Adaptive monitoring runs on a tighter cycle for active alerts; this demo shows frequent refresh behavior.';
+  if(q.includes('facilit')&&q.includes('risk')) return 'Facility risk is currently highest in Lagos (42), then FCT Abuja (31), Rivers (28), and Delta (19).';
+  if((q.includes('flood')&&q.includes('what should'))||q.includes('flood zone')) return 'Prioritize safe water, avoid flooded corridors, move valuables to higher ground, and report symptoms early.';
+  if((q.includes('national')&&q.includes('summary'))||q.includes('overall summary')) return 'National snapshot: 2 critical states, 3 high-risk states, 3 moderate-risk states, and 2 low-risk locations in the monitored set.';
+  if(q.includes('no data')||q.includes('not monitored')||q.includes('unmonitored')) return `No-data states in this demo are ${NO_DATA_STATES_TEXT}.`;
+  if(q.includes('what can you do')||q.includes('help with')||q==='help') return 'I can help with state risk status, alerts, facilities, disease watches, language support, and data sources. Ask about any Nigerian state.';
+
+  return 'I can help with state risk status, alerts, facilities, disease watches, language support, and data sources. Ask about any Nigerian state.';
+}
+
+function addMsg(role,text,links){
+  const wrap=document.getElementById('cmsgs');
+  const d=document.createElement('div');
+  d.className='msg '+role;
+  let h=`<div class="mb">${text.replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>')}</div>`;
+  if(links&&links.length) h+=`<div class="nlinks">${links.map(l=>`<span class="nlink" onclick="doNav('${l.action}')">↗ ${l.label}</span>`).join('')}</div>`;
+  d.innerHTML=h;wrap.appendChild(d);wrap.scrollTop=wrap.scrollHeight;
+}
+
+function showTyping(){
+  const wrap=document.getElementById('cmsgs');
+  const d=document.createElement('div');d.className='msg bot typing-w';d.id='tind';
+  d.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  wrap.appendChild(d);wrap.scrollTop=wrap.scrollHeight;
+}
+
+function guessLinks(text){
+  const links=[];const seen=new Set();
+  STATES.forEach(s=>{if(text.toLowerCase().includes(s.name.toLowerCase())&&!seen.has(s.id)){links.push({label:`Open ${s.name}`,action:'pick:'+s.id});seen.add(s.id);}});
+  if(/alert/i.test(text)&&!seen.has('alerts')){links.push({label:'View alerts',action:'alerts'});seen.add('alerts');}
+  if(/facilit/i.test(text)&&!seen.has('fac')){links.push({label:'Show facilities',action:'facilities'});seen.add('fac');}
+  if(/(disease|outbreak|cholera|meningitis|dengue)/i.test(text)&&!seen.has('dis')){links.push({label:'Show disease alerts',action:'disease'});seen.add('dis');}
+  return links.slice(0,3);
+}
+
+function doNav(action){
+  if(action.startsWith('pick:')) pickState(action.split(':')[1]);
+  else if(action==='alerts') switchTab('alerts',document.getElementById('t-alerts'));
+  else if(action==='facilities') setLayer('facilities',document.getElementById('btn-facilities'));
+  else if(action==='disease') setLayer('disease',document.getElementById('btn-disease'));
+}
+
+async function sendMsg(){
+  const inp=document.getElementById('cin');
+  const btn=document.getElementById('sbtn');
+  const q=inp.value.trim();
+  if(!q||btn.disabled) return;
+  inp.value='';btn.disabled=true;
+  document.getElementById('csug').style.display='none';
+  addMsg('user',q);chatHist.push({role:'user',content:q});
+  showTyping();
+  await new Promise(resolve=>setTimeout(resolve,350));
+  const el=document.getElementById('tind');if(el)el.remove();
+  let reply='Unable to respond. Please try again.';
+  try{reply=getDummyResponse(q);}catch(e){}
+  chatHist.push({role:'assistant',content:reply});
+  addMsg('bot',reply,guessLinks(`${q}\n${reply}`));
+  btn.disabled=false;inp.focus();
+}
+
+function askQ(q){
+  document.getElementById('cin').value=q;
+  switchTab('chat',document.getElementById('t-chat'));
+  setTimeout(sendMsg,50);
+}
+</script>
+</body>
+</html>
+
+
